@@ -8,7 +8,7 @@ export function useFocusTrap(ref, active) {
     const node = ref.current
     const focusable = () => Array.from(node.querySelectorAll(FOCUSABLE))
 
-    const first = focusable()[0]
+    const first = node.querySelector('[data-autofocus]') || focusable()[0]
     first?.focus({ preventScroll: true })
 
     function onKeyDown(e) {

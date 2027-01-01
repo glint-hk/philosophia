@@ -56,6 +56,12 @@ npm run build:github
 - `Escape`: close the active panel or graph
 - Arrow keys: move between graph nodes
 
+## Guided paths
+
+`src/data/paths.js` holds seven routes of seven ideas each. Progress is kept in the
+browser, and `?path=free-will` links straight to a path. Concept names there must match
+the dataset; `npm run validate-data` checks them.
+
 ## Content pipeline
 
 `public/concepts.json` is the production dataset. Source DOCX files and prior

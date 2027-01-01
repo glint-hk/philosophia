@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
 import { readFileSync } from 'node:fs'
+import { PATHS } from '../src/data/paths.js'
 
 const concepts = JSON.parse(readFileSync(new URL('../public/concepts.json', import.meta.url), 'utf8'))
 const required = ['name', 'thinker', 'category', 'era', 'difficulty', 'description', 'thinkerBio', 'quote']
@@ -48,6 +49,16 @@ for (const concept of concepts) {
   }
 }
 
+const slugs = new Set()
+for (const path of PATHS) {
+  if (slugs.has(path.slug)) errors.push(`path ${path.slug}: duplicate slug`)
+  slugs.add(path.slug)
+  const steps = path.steps.map(([name]) => name)
+  if (steps.length !== 7 || new Set(steps).size !== 7) errors.push(`path ${path.slug}: needs 7 different ideas`)
+  for (const name of steps) if (!names.has(name)) errors.push(`path ${path.slug}: unknown concept ${name}`)
+  if (path.steps.some(([, why]) => !why)) errors.push(`path ${path.slug}: a step has no reason`)
+}
+
 if (errors.length) {
   console.error(`Concept validation failed with ${errors.length} error(s):`)
   for (const error of errors) console.error(`  - ${error}`)
@@ -55,4 +66,4 @@ if (errors.length) {
 }
 
 const relationships = concepts.reduce((total, concept) => total + concept.related.length, 0)
-console.log(`Validated ${concepts.length} concepts and ${relationships} relationships.`)
+console.log(`Validated ${concepts.length} concepts and ${relationships} relationships, and ${PATHS.length} paths.`)

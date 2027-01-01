@@ -9,6 +9,10 @@ import { ConceptGrid } from './components/ConceptGrid'
 import { DetailPanel } from './components/DetailPanel'
 import { Hero } from './components/Hero'
 import { Discovery } from './components/Discovery'
+import { PathList } from './components/PathList'
+import { PathPanel } from './components/PathPanel'
+import { pathBySlug } from './data/paths'
+import { usePathProgress } from './hooks/usePathProgress'
 
 const TraverseMode = lazy(() =>
   import('./components/TraverseMode').then(module => ({ default: module.TraverseMode }))
@@ -21,9 +25,10 @@ const EMPTY_FILTERS = { categories: [], eras: [], difficulties: [] }
 
 function parseUrl() {
   const params = new URLSearchParams(window.location.search)
-  const requestedMode = params.get('mode')
+  const mode = params.get('mode') === 'traverse' ? 'traverse' : 'grid'
   return {
-    mode: requestedMode === 'traverse' ? 'traverse' : 'grid',
+    mode,
+    path: mode === 'grid' ? pathBySlug(params.get('path')) : null,
     concept: params.get('concept') || null,
     q: params.get('q') || '',
   }
@@ -33,6 +38,7 @@ function parseUrl() {
 function syncUrl(state, addStep) {
   const params = new URLSearchParams()
   if (state.mode && state.mode !== 'grid') params.set('mode', state.mode)
+  if (state.path) params.set('path', state.path.slug)
   if (state.concept) params.set('concept', state.concept)
   if (state.q) params.set('q', state.q)
   const url = new URL(window.location.href)
@@ -61,10 +67,12 @@ export default function App() {
   const [selectedConcept, setSelectedConcept] = useState(null)
   const [traverseConcept, setTraverseConcept] = useState(null)
   const [constellationOpen, setConstellationOpen] = useState(false)
+  const [activePath, setActivePath] = useState(initial.path) // its steps show until one is opened
+  const { progress, visit } = usePathProgress()
   const lastFocusedRef = useRef(null)
   const opening = useRef(false)
-  const shown = useRef(`${initial.mode}:null`) // the view the address bar describes
-  const panelOpen = Boolean(selectedConcept || constellationOpen)
+  const shown = useRef(`${initial.mode}:null:${initial.path?.slug}`) // the view the address bar describes
+  const panelOpen = Boolean(selectedConcept || constellationOpen || activePath)
 
   // Fixed-body locking also prevents background scrolling in iOS Safari.
   useEffect(() => {
@@ -103,7 +111,7 @@ export default function App() {
     const found = conceptMap[initial.concept]
     if (!found) return
     opening.current = true
-    shown.current = `${initial.mode}:${found.name}`
+    shown.current = `${initial.mode}:${found.name}:${initial.path?.slug}`
     if (initial.mode === 'traverse') setTraverseConcept(found)
     else setSelectedConcept(found)
   }, [concepts, conceptMap, initial])
@@ -116,20 +124,25 @@ export default function App() {
       return
     }
     const concept = selectedConcept?.name || traverseConcept?.name || null
-    const now = `${mode}:${concept}`
-    syncUrl({ mode, concept, q: searchQuery }, now !== shown.current)
+    const now = `${mode}:${concept}:${activePath?.slug}`
+    syncUrl({ mode, concept, path: activePath, q: searchQuery }, now !== shown.current)
     shown.current = now
-  }, [concepts, mode, selectedConcept, traverseConcept, searchQuery])
+  }, [concepts, mode, selectedConcept, traverseConcept, activePath, searchQuery])
+
+  useEffect(() => {
+    if (activePath?.steps.some(([name]) => name === selectedConcept?.name)) visit(activePath.slug, selectedConcept.name)
+  }, [activePath, selectedConcept, visit])
 
   useEffect(() => {
     function onPopState() {
       const next = parseUrl()
       const concept = (next.concept && conceptMap[next.concept]) || null
-      shown.current = `${next.mode}:${concept?.name || null}`
+      shown.current = `${next.mode}:${concept?.name || null}:${next.path?.slug}`
       setMode(next.mode)
       setSearchQuery(next.q)
       setSelectedConcept(next.mode === 'grid' ? concept : null)
       setTraverseConcept(next.mode === 'traverse' ? concept : null)
+      setActivePath(next.path)
       setConstellationOpen(false)
     }
     window.addEventListener('popstate', onPopState)
@@ -147,6 +160,7 @@ export default function App() {
         lastFocusedRef.current = document.activeElement
         setTraverseConcept(selectedConcept || conceptMap.Existentialism || concepts[0])
         setSelectedConcept(null)
+        setActivePath(null)
         setMode('traverse')
         return
       }
@@ -162,8 +176,9 @@ export default function App() {
       if (e.key === 't' || e.key === 'T') toggleMode()
       if (e.key === 'c' || e.key === 'C') handleConstellationToggleOpen()
       if (e.key === 'Escape') {
-        if (selectedConcept || constellationOpen) {
+        if (panelOpen) {
           setSelectedConcept(null)
+          setActivePath(null)
           setConstellationOpen(false)
           restoreFocus()
         } else if (mode === 'traverse') {
@@ -175,16 +190,30 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [toggleDark, toggleMode, selectedConcept, constellationOpen, mode, restoreFocus])
+  }, [toggleDark, toggleMode, panelOpen, mode, restoreFocus])
 
   const handleSelectConcept = useCallback((concept) => {
     if (!document.querySelector('[role="dialog"]')) lastFocusedRef.current = document.activeElement
     setSelectedConcept(concept)
+    setActivePath(null)
     setConstellationOpen(false)
   }, [])
 
+  function handlePathOpen(slug) {
+    lastFocusedRef.current = document.activeElement
+    setActivePath(pathBySlug(slug))
+    setSelectedConcept(null)
+    setConstellationOpen(false)
+  }
+
+  function handlePathClose() {
+    setActivePath(null)
+    restoreFocus()
+  }
+
   function handleDetailClose() {
     setSelectedConcept(null)
+    setActivePath(null)
     restoreFocus()
   }
 
@@ -193,6 +222,7 @@ export default function App() {
     setTraverseConcept(concept || concepts[0])
     setMode('traverse')
     setSelectedConcept(null)
+    setActivePath(null)
   }
 
   function handleTraverseClose() {
@@ -227,6 +257,7 @@ export default function App() {
       return !o
     })
     setSelectedConcept(null) // one panel at a time
+    setActivePath(null)
   }
 
   function handleConstellationClose() {
@@ -350,6 +381,8 @@ export default function App() {
         <Discovery concepts={concepts} onSelect={handleSelectConcept} onTraverse={handleTraverse} />
       )}
 
+      {!searchQuery && <PathList progress={progress} onOpen={handlePathOpen} />}
+
       <div className="atlas-heading"><div><p className="section-kicker">The collection</p><h2>Find your next idea.</h2></div><p>Search, filter, or follow a connection.</p></div>
 
       <FilterBar
@@ -380,6 +413,7 @@ export default function App() {
           aria-hidden="true"
           onClick={() => {
             setSelectedConcept(null)
+            setActivePath(null)
             setConstellationOpen(false)
             restoreFocus()
           }}
@@ -395,7 +429,14 @@ export default function App() {
           onRelatedClick={handleRelatedClick}
           inConstellation={Boolean(constellation[selectedConcept.name])}
           onConstellationToggle={constellationToggle}
+          path={activePath}
+          onPathStep={handleRelatedClick}
+          onPathOpen={() => setSelectedConcept(null)}
         />
+      )}
+
+      {activePath && !selectedConcept && (
+        <PathPanel path={activePath} progress={progress} onClose={handlePathClose} onStep={handleRelatedClick} />
       )}
 
       {constellationOpen && (

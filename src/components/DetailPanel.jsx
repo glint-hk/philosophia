@@ -29,6 +29,9 @@ export function DetailPanel({
   onRelatedClick,
   inConstellation,
   onConstellationToggle,
+  path,
+  onPathStep,
+  onPathOpen,
 }) {
   const [copied, setCopied] = useState(null)
   const [copyError, setCopyError] = useState(false)
@@ -36,6 +39,10 @@ export function DetailPanel({
   useFocusTrap(panelRef, Boolean(concept))
 
   if (!concept) return null
+
+  const stepIndex = path ? path.steps.findIndex(([name]) => name === concept.name) : -1
+  const previous = path?.steps[stepIndex - 1]?.[0]
+  const next = stepIndex >= 0 ? path.steps[stepIndex + 1]?.[0] : null
 
   const color = categoryColor(concept.category)
 
@@ -110,6 +117,13 @@ export function DetailPanel({
       </div>
 
       <div className="detail-body">
+        {path && (
+          <div className="path-context">
+            <button className="path-back" onClick={onPathOpen}>{path.title}</button>
+            <span>{stepIndex >= 0 ? `${stepIndex + 1} of ${path.steps.length}` : 'A detour from the path'}</span>
+            {stepIndex >= 0 && <p>{path.steps[stepIndex][1]}</p>}
+          </div>
+        )}
         <div className="detail-meta">
           <span className="detail-category-badge">
             <span className="chip-dot" />
@@ -119,7 +133,7 @@ export function DetailPanel({
           <DiffDots level={concept.difficulty} />
         </div>
 
-        <h2 className="detail-name">{concept.name}</h2>
+        <h2 className="detail-name" tabIndex={-1} data-autofocus={path ? '' : undefined}>{concept.name}</h2>
         <p className="detail-thinker">{concept.thinker}</p>
 
         <p className="detail-description">{concept.description}</p>
@@ -181,6 +195,15 @@ export function DetailPanel({
           </div>
         )}
       </div>
+
+      {path && (
+        <nav className="path-nav" aria-label={path.title}>
+          {previous && <button className="btn-ghost" onClick={() => onPathStep(previous)} aria-label={`Previous: ${previous}`}>Previous</button>}
+          <button className="btn-primary" onClick={() => (next ? onPathStep(next) : onPathOpen())}>
+            {next ? <>Next: {next}</> : stepIndex >= 0 ? 'Finish the path' : 'Back to the path'}
+          </button>
+        </nav>
+      )}
 
       <div className="detail-copy">
         <span className="copy-label" role="status">{copyError ? 'Clipboard unavailable' : 'Copy as'}</span>
