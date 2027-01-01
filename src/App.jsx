@@ -93,7 +93,8 @@ export default function App() {
   }, [])
 
   const conceptMap = useMemo(
-    () => Object.fromEntries(concepts.map(c => [c.name, c])),
+    // No prototype: a link to ?concept=constructor must find nothing
+    () => Object.assign(Object.create(null), Object.fromEntries(concepts.map(c => [c.name, c]))),
     [concepts]
   )
 
@@ -225,6 +226,7 @@ export default function App() {
       if (!o) lastFocusedRef.current = document.activeElement
       return !o
     })
+    setSelectedConcept(null) // one panel at a time
   }
 
   function handleConstellationClose() {
@@ -245,7 +247,7 @@ export default function App() {
     return found.filter(c => fits(filters.categories, c.category) && fits(filters.eras, c.era) && fits(filters.difficulties, c.difficulty))
   }, [concepts, fuse, query, filters])
 
-  const constellationCount = Object.keys(constellation).length
+  const constellationCount = Object.keys(constellation).filter(name => conceptMap[name]).length
 
   if (loading) {
     return (
