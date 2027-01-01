@@ -75,3 +75,6 @@ enrichment drops are retained under `stale/` for provenance.
 The UI filters incomplete concepts defensively, while `npm run validate-data`
 fails CI when names, required fields, relationships, difficulty values, or book
 URLs are invalid.
+
+A concept's `quote` is shown in quotation marks only when `quoteBy` names who said
+it. Without `quoteBy` it is our own summary and appears as "In a sentence".

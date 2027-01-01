@@ -145,12 +145,17 @@ export function DetailPanel({
           </div>
         )}
 
-        {concept.quote && (
+        {concept.quote && (concept.quoteBy ? (
           <blockquote className="detail-quote">
             <p>{concept.quote}</p>
-            <cite>— {concept.thinker}</cite>
+            <cite>— {concept.quoteBy}</cite>
           </blockquote>
-        )}
+        ) : (
+          <div className="detail-bio">
+            <h3>In a sentence</h3>
+            <p>{concept.quote}</p>
+          </div>
+        ))}
 
         {concept.related?.length > 0 && (
           <div className="detail-related">

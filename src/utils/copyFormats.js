@@ -1,6 +1,9 @@
 // Obsidian and Markdown tags end at the first space
 const hashtag = t => `#${t.trim().replace(/\s+/g, '-')}`
 
+// Most concepts carry a summary, not a quotation: only a line with `quoteBy` is somebody's own words
+const saying = c => (c.quoteBy ? `“${c.quote}” — ${c.quoteBy}` : `In a sentence: ${c.quote}`)
+
 export function toPlainText(concept) {
   const lines = [
     `${concept.name} — ${concept.thinker}`,
@@ -8,7 +11,7 @@ export function toPlainText(concept) {
     '',
     concept.description,
     '',
-    `"${concept.quote}"`,
+    saying(concept),
   ]
 
   if (concept.related?.length) {
@@ -34,7 +37,7 @@ export function toMarkdown(concept) {
     '',
     concept.description,
     '',
-    `> "${concept.quote}"`,
+    concept.quoteBy ? `> ${saying(concept)}` : saying(concept),
   ]
 
   if (concept.related?.length) {
@@ -82,7 +85,7 @@ export function toObsidian(concept, linkName = name => name) {
     '',
     concept.description,
     '',
-    `> "${concept.quote}"`,
+    concept.quoteBy ? `> ${saying(concept)}` : saying(concept),
   ]
 
   if (concept.thinkerBio) {

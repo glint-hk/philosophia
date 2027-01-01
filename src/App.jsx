@@ -9,6 +9,7 @@ import { ConceptGrid } from './components/ConceptGrid'
 import { DetailPanel } from './components/DetailPanel'
 import { Hero } from './components/Hero'
 import { Discovery } from './components/Discovery'
+import { Quiz } from './components/Quiz'
 import { PathList } from './components/PathList'
 import { PathPanel } from './components/PathPanel'
 import { pathBySlug } from './data/paths'
@@ -382,6 +383,8 @@ export default function App() {
       )}
 
       {!searchQuery && <PathList progress={progress} onOpen={handlePathOpen} />}
+
+      {!searchQuery && <Quiz concepts={concepts} onSelect={handleSelectConcept} />}
 
       <div className="atlas-heading"><div><p className="section-kicker">The collection</p><h2>Find your next idea.</h2></div><p>Search, filter, or follow a connection.</p></div>
 
