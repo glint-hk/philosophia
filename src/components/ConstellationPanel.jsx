@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import JSZip from 'jszip'
 import { saveAs } from 'file-saver'
 import { toObsidian } from '../utils/copyFormats'
@@ -8,12 +8,16 @@ function safeFilename(name) {
   return name.replace(/[\\/:*?"<>|]/g, ' - ').replace(/\s+/g, ' ').trim()
 }
 
-export function ConstellationPanel({ constellation, concepts, onClose, onSelect }) {
+export function ConstellationPanel({ constellation, concepts, onClose, onSelect, onRemove }) {
   const panelRef = useRef(null)
+  const [exportFailed, setExportFailed] = useState(false)
   useFocusTrap(panelRef, true)
 
-  const entries = Object.entries(constellation).sort((a, b) => new Date(b[1]) - new Date(a[1]))
   const conceptMap = Object.fromEntries(concepts.map(c => [c.name, c]))
+  // A saved idea may have been renamed since; those are neither shown nor exported
+  const entries = Object.entries(constellation)
+    .filter(([name]) => conceptMap[name])
+    .sort((a, b) => new Date(b[1]) - new Date(a[1]))
 
   const categoryBreakdown = entries.reduce((acc, [name]) => {
     const cat = conceptMap[name]?.category || 'Unknown'
@@ -22,6 +26,15 @@ export function ConstellationPanel({ constellation, concepts, onClose, onSelect 
   }, {})
 
   async function exportObsidian() {
+    setExportFailed(false)
+    try {
+      await buildExport()
+    } catch {
+      setExportFailed(true)
+    }
+  }
+
+  async function buildExport() {
     const zip = new JSZip()
     const folder = zip.folder('Philosophia Constellation')
 
@@ -47,7 +60,7 @@ export function ConstellationPanel({ constellation, concepts, onClose, onSelect 
   }
 
   return (
-    <aside ref={panelRef} className="constellation-panel" role="dialog" aria-modal="true" aria-label="My Constellation">
+    <div ref={panelRef} className="constellation-panel" role="dialog" aria-modal="true" aria-label="My Constellation">
       <div className="panel-header">
         <h2>My Constellation</h2>
         <button className="detail-close" onClick={onClose} aria-label="Close constellation panel">
@@ -102,6 +115,7 @@ export function ConstellationPanel({ constellation, concepts, onClose, onSelect 
                   <span className="const-date">
                     {new Date(addedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                   </span>
+                  <button className="const-remove" onClick={() => onRemove(name)} aria-label={`Remove ${name}`}>×</button>
                 </li>
               )
             })}
@@ -115,9 +129,10 @@ export function ConstellationPanel({ constellation, concepts, onClose, onSelect 
               </svg>
               Export to Obsidian (.zip)
             </button>
+            {exportFailed && <p role="alert">The export did not work. Please try again.</p>}
           </div>
         </>
       )}
-    </aside>
+    </div>
   )
 }

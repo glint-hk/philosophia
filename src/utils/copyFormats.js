@@ -1,3 +1,6 @@
+// Obsidian and Markdown tags end at the first space
+const hashtag = t => `#${t.trim().replace(/\s+/g, '-')}`
+
 export function toPlainText(concept) {
   const lines = [
     `${concept.name} — ${concept.thinker}`,
@@ -49,7 +52,7 @@ export function toMarkdown(concept) {
   }
 
   if (concept.tags?.length) {
-    lines.push('', concept.tags.map(t => `#${t}`).join(' '))
+    lines.push('', concept.tags.map(hashtag).join(' '))
   }
 
   return lines.join('\n')
@@ -59,12 +62,12 @@ export function toObsidian(concept, linkName = name => name) {
   const diff = '●'.repeat(concept.difficulty) + '○'.repeat(3 - concept.difficulty)
   const frontmatter = [
     '---',
-    `name: "${concept.name}"`,
-    `thinker: "${concept.thinker}"`,
-    `category: "${concept.category}"`,
-    `era: "${concept.era}"`,
+    `name: ${JSON.stringify(concept.name)}`,
+    `thinker: ${JSON.stringify(concept.thinker)}`,
+    `category: ${JSON.stringify(concept.category)}`,
+    `era: ${JSON.stringify(concept.era)}`,
     `difficulty: ${concept.difficulty}`,
-    `tags: [${concept.tags?.map(t => `"${t}"`).join(', ') || ''}]`,
+    `tags: [${concept.tags?.map(t => JSON.stringify(t)).join(', ') || ''}]`,
     '---',
     '',
   ].join('\n')
@@ -103,7 +106,7 @@ export function toObsidian(concept, linkName = name => name) {
   }
 
   if (concept.tags?.length) {
-    body.push('', concept.tags.map(t => `#${t}`).join(' '))
+    body.push('', concept.tags.map(hashtag).join(' '))
   }
 
   return frontmatter + body.join('\n')

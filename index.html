@@ -15,6 +15,11 @@
       gtag("config", "G-28GZC8F7MC");
     </script>
     <meta charset="UTF-8" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <script>
+      // Before first paint, so a saved theme never flashes
+      try { var d = localStorage.getItem("philosophia-dark"); if (d !== null) document.documentElement.setAttribute("data-theme", d === "true" ? "dark" : "light"); } catch (e) {}
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />

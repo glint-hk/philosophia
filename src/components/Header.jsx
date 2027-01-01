@@ -69,7 +69,7 @@ export function Header({
           className={`mode-toggle btn-ghost ${mode === 'traverse' ? 'active' : ''}`}
           onClick={onModeToggle}
           title={mode === 'grid' ? 'Switch to Traverse Mode (T)' : 'Switch to Grid Mode (T)'}
-          aria-label={mode === 'grid' ? 'Switch to Traverse Mode' : 'Switch to Grid Mode'}
+          aria-label={mode === 'grid' ? 'Graph view' : 'Grid view'}
           aria-pressed={mode === 'traverse'}
         >
           {mode === 'grid' ? (

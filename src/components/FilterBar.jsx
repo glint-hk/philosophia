@@ -48,15 +48,15 @@ export function FilterBar({ categories, eras, filters, onFilter, resultCount, to
         <span className="result-count" aria-live="polite">{resultCount === total ? `${total} concepts` : `${resultCount} of ${total} concepts`}</span>
         {Boolean(hasFilters) && <button className="clear-filters" onClick={clearAll}>Clear all</button>}
       </div>
-      {selectedCount > 0 && <div className="active-filters" aria-label="Active filters">
+      {selectedCount > 0 && <div className="active-filters" role="group" aria-label="Active filters">
         {filters.categories.map(value => <button key={value} onClick={() => toggleCategory(value)} aria-label={`Remove ${value} filter`}>{value}<span aria-hidden="true">×</span></button>)}
         {filters.eras.map(value => <button key={value} onClick={() => toggleEra(value)} aria-label={`Remove ${value} filter`}>{value}<span aria-hidden="true">×</span></button>)}
         {filters.difficulties.map(value => <button key={value} onClick={() => toggleDifficulty(value)} aria-label={`Remove ${DIFFICULTIES[value - 1].label} filter`}>{DIFFICULTIES[value - 1].label}<span aria-hidden="true">×</span></button>)}
       </div>}
       <div id="atlas-filter-options" className="filter-options" hidden={!expanded}>
       <div className="filter-section">
-        <span className="filter-label">Category</span>
-        <div className="chip-list">
+        <span className="filter-label" aria-hidden="true">Category</span>
+        <div className="chip-list" role="group" aria-label="Category">
           {categories.map(cat => {
             const color = categoryColor(cat)
             const active = filters.categories.includes(cat)
@@ -77,8 +77,8 @@ export function FilterBar({ categories, eras, filters, onFilter, resultCount, to
       </div>
 
       <div className="filter-section">
-        <span className="filter-label">Era</span>
-        <div className="chip-list">
+        <span className="filter-label" aria-hidden="true">Era</span>
+        <div className="chip-list" role="group" aria-label="Era">
           {eras.map(era => (
             <button
               key={era}
@@ -93,8 +93,8 @@ export function FilterBar({ categories, eras, filters, onFilter, resultCount, to
       </div>
 
       <div className="filter-section">
-        <span className="filter-label">Depth</span>
-        <div className="chip-list">
+        <span className="filter-label" aria-hidden="true">Depth</span>
+        <div className="chip-list" role="group" aria-label="Depth">
           {DIFFICULTIES.map(({ value, label }) => (
             <button
               key={value}
@@ -102,13 +102,13 @@ export function FilterBar({ categories, eras, filters, onFilter, resultCount, to
               onClick={() => toggleDifficulty(value)}
               aria-pressed={filters.difficulties.includes(value)}
             >
-              {'●'.repeat(value)}{'○'.repeat(3 - value)} {label}
+              <span aria-hidden="true">{'●'.repeat(value)}{'○'.repeat(3 - value)}</span> {label}
             </button>
           ))}
         </div>
       </div>
 
-      <div className="filter-done"><button className="hero-secondary" onClick={() => setExpanded(false)}>Show {resultCount} concepts</button></div>
+      <div className="filter-done"><button className="hero-secondary" onClick={() => setExpanded(false)}>Show {resultCount} {resultCount === 1 ? 'concept' : 'concepts'}</button></div>
       </div>
     </section>
   )

@@ -54,7 +54,7 @@ export function TraverseMode({ concepts, centerConcept, onCenterChange, onSelect
   }
 
   return (
-    <div className="relationship-view">
+    <main className="relationship-view">
       <header className="relationship-header">
         <div><p className="section-kicker">The constellation</p><h1>{centerConcept.name}</h1></div>
         <button className="hero-secondary" onClick={onClose}>Back to atlas</button>
@@ -63,7 +63,7 @@ export function TraverseMode({ concepts, centerConcept, onCenterChange, onSelect
         <p>Every idea opens another door. Select a connected idea to keep exploring.</p>
         <button className="btn-ghost" onClick={goBack} disabled={!trail.length}>Previous idea{trail.length > 0 ? ` (${trail.length})` : ''}</button>
       </div>
-      <div className="relationship-stage" ref={stageRef} tabIndex={0} aria-label="Scrollable concept map">
+      <div className="relationship-stage" ref={stageRef} tabIndex={0} role="region" aria-label="Scrollable concept map">
         <div className="relationship-size" style={{ width: width * zoom, height: layout.height * zoom }}>
           <div className="relationship-canvas" style={{ width, height: layout.height, transform: `scale(${zoom})` }} onKeyDown={event => {
             if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(event.key) || !event.target.closest('.map-card')) return
@@ -108,7 +108,7 @@ export function TraverseMode({ concepts, centerConcept, onCenterChange, onSelect
       </div>
       <footer className="relationship-footer">
         <div className="relationship-legend">{Object.entries(RELATIONS).map(([key, style]) => <span key={key}><i style={{ background: style.color }} />{style.label}</span>)}</div>
-        <div className="relationship-controls" aria-label="Map controls">
+        <div className="relationship-controls" role="group" aria-label="Map controls">
           <button onClick={() => setZoom(value => Math.max(.75, value - .25))} disabled={zoom <= .75} aria-label="Zoom out">−</button>
           <span aria-live="polite">{Math.round(zoom * 100)}%</span>
           <button onClick={() => setZoom(value => Math.min(1.75, value + .25))} disabled={zoom >= 1.75} aria-label="Zoom in">+</button>
@@ -116,6 +116,6 @@ export function TraverseMode({ concepts, centerConcept, onCenterChange, onSelect
         </div>
       </footer>
       <div className="sr-only" role="status" aria-live="polite">Exploring {centerConcept.name}. {related.length} connected ideas.</div>
-    </div>
+    </main>
   )
 }

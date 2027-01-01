@@ -2,7 +2,7 @@ import { categoryColor } from '../utils/categories'
 
 function DiffDots({ level }) {
   return (
-    <div className="card-diff" title={`Difficulty: ${level}/3`}>
+    <div className="card-diff" role="img" aria-label={`Difficulty ${level} of 3`} title={`Difficulty: ${level}/3`}>
       {[1,2,3].map(i => (
         <span key={i} className={`diff-dot${i > (level || 0) ? ' empty' : ''}`} />
       ))}
@@ -62,6 +62,7 @@ export function ConceptCard({ concept, onSelect, onTraverse, inConstellation, on
             className={`card-action-btn constellation-btn ${inConstellation ? 'active' : ''}`}
             onClick={e => { e.stopPropagation(); onConstellationToggle(concept.name) }}
             title={inConstellation ? 'Remove from constellation' : 'Add to constellation'}
+            aria-pressed={inConstellation}
             aria-label={inConstellation ? `Remove ${concept.name} from constellation` : `Add ${concept.name} to constellation`}
           >
             <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">

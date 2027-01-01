@@ -1,6 +1,8 @@
 import { useState, useEffect, useMemo } from 'react'
 import { buildFuse } from '../utils/search'
 
+const ERAS = ['Ancient', 'Medieval', 'Modern', 'Contemporary']
+
 export function useConcepts() {
   const [concepts, setConcepts] = useState([])
   const [loading, setLoading] = useState(true)
@@ -9,7 +11,7 @@ export function useConcepts() {
   useEffect(() => {
     fetch(`${import.meta.env.BASE_URL}concepts.json`)
       .then(r => {
-        if (!r.ok) throw new Error(`Failed to load concepts: ${r.status}`)
+        if (!r.ok) throw new Error(`HTTP ${r.status}`)
         return r.json()
       })
       .then(data => {
@@ -19,7 +21,8 @@ export function useConcepts() {
         setLoading(false)
       })
       .catch(err => {
-        setError(err.message)
+        console.error('Could not load concepts:', err)
+        setError('Please check your connection and try again.')
         setLoading(false)
       })
   }, [])
@@ -32,7 +35,7 @@ export function useConcepts() {
   )
 
   const eras = useMemo(
-    () => [...new Set(concepts.map(c => c.era).filter(Boolean))].sort(),
+    () => [...new Set(concepts.map(c => c.era))].sort((a, b) => ERAS.indexOf(a) - ERAS.indexOf(b)),
     [concepts]
   )
 

@@ -56,7 +56,7 @@ export function DetailPanel({
   }
 
   return (
-    <aside
+    <div
       ref={panelRef}
       className="detail-panel"
       style={{ '--cat-color': color }}
@@ -74,6 +74,7 @@ export function DetailPanel({
 
         <div className="detail-actions-top">
           <button
+            aria-pressed={inConstellation}
             className={`btn-ghost ${inConstellation ? 'active' : ''}`}
             onClick={() => onConstellationToggle(concept.name)}
           >
@@ -125,7 +126,7 @@ export function DetailPanel({
 
         {concept.thinkerBio && (
           <div className="detail-bio">
-            <h4>About the Thinker</h4>
+            <h3>About the Thinker</h3>
             <p>{concept.thinkerBio}</p>
           </div>
         )}
@@ -139,7 +140,7 @@ export function DetailPanel({
 
         {concept.related?.length > 0 && (
           <div className="detail-related">
-            <h4>Related Concepts</h4>
+            <h3>Related Concepts</h3>
             <ul className="related-list">
               {concept.related.map(r => (
                 <li key={r.name} className="related-item">
@@ -158,7 +159,7 @@ export function DetailPanel({
 
         {concept.books?.length > 0 && (
           <div className="detail-books">
-            <h4>Further Reading</h4>
+            <h3>Further Reading</h3>
             <ul className="books-list">
               {concept.books.map(b => (
                 <li key={b.title}>
@@ -182,7 +183,7 @@ export function DetailPanel({
       </div>
 
       <div className="detail-copy">
-        <span className="copy-label">{copyError ? 'Clipboard unavailable' : 'Copy as'}</span>
+        <span className="copy-label" role="status">{copyError ? 'Clipboard unavailable' : 'Copy as'}</span>
         <button className={`copy-btn ${copied === 'plain' ? 'copied' : ''}`} onClick={() => copy('plain')}>
           {copied === 'plain' ? 'Copied!' : 'Plain text'}
         </button>
@@ -193,6 +194,6 @@ export function DetailPanel({
           {copied === 'obsidian' ? 'Copied!' : 'Obsidian'}
         </button>
       </div>
-    </aside>
+    </div>
   )
 }

@@ -6,7 +6,8 @@ const ORBIT_IDEAS = [
   { name: 'Meaning', className: 'idea-meaning' },
 ]
 
-export function Hero({ onExplore, onTraverse, onRandom }) {
+export function Hero({ onExplore, onTraverse, onRandom, concepts, traditions }) {
+  const connections = concepts.reduce((total, c) => total + (c.related?.length || 0), 0)
   return (
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-copy">
@@ -19,8 +20,8 @@ export function Hero({ onExplore, onTraverse, onRandom }) {
           <em>connected.</em>
         </h1>
         <p className="hero-lede">
-          Wander through 400 philosophical concepts—from ancient wisdom to modern
-          questions—and discover the invisible threads between them.
+          Wander through {concepts.length} philosophical concepts, from ancient wisdom to modern
+          questions, and discover the invisible threads between them.
         </p>
         <div className="hero-actions">
           <button className="hero-primary" onClick={onTraverse}>Enter the constellation</button>
@@ -28,9 +29,9 @@ export function Hero({ onExplore, onTraverse, onRandom }) {
           <button className="hero-random" onClick={onRandom}>Surprise me</button>
         </div>
         <dl className="hero-stats" aria-label="Philosophia collection statistics">
-          <div><dt>400</dt><dd>ideas</dd></div>
-          <div><dt>15</dt><dd>traditions</dd></div>
-          <div><dt>1,506</dt><dd>connections</dd></div>
+          <div><dt>ideas</dt><dd>{concepts.length}</dd></div>
+          <div><dt>traditions</dt><dd>{traditions}</dd></div>
+          <div><dt>connections</dt><dd>{connections.toLocaleString('en-US')}</dd></div>
         </dl>
       </div>
 

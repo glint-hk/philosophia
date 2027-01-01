@@ -1,26 +1,41 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 
+const KEY = 'philosophia-dark'
+const system = window.matchMedia('(prefers-color-scheme: dark)')
+
+function stored() {
+  try {
+    const value = localStorage.getItem(KEY)
+    return value === null ? null : value === 'true'
+  } catch {
+    return null // storage is unavailable: follow the system
+  }
+}
+
+/** Follows the system until the reader chooses; only a choice is remembered. */
 export function useDarkMode() {
-  const [dark, setDark] = useState(() => {
-    try {
-      const stored = localStorage.getItem('philosophia-dark')
-      if (stored !== null) return stored === 'true'
-    } catch {
-      // Fall back to the system preference when storage is unavailable.
-    }
-    return window.matchMedia('(prefers-color-scheme: dark)').matches
-  })
+  const [choice, setChoice] = useState(stored)
+  const [systemDark, setSystemDark] = useState(system.matches)
+  const dark = choice ?? systemDark
+
+  useEffect(() => {
+    const onChange = e => setSystemDark(e.matches)
+    system.addEventListener('change', onChange)
+    return () => system.removeEventListener('change', onChange)
+  }, [])
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
-    try {
-      localStorage.setItem('philosophia-dark', String(dark))
-    } catch {
-      // The visual preference still applies for the current session.
-    }
   }, [dark])
 
-  const toggle = () => setDark(d => !d)
+  const toggle = useCallback(() => {
+    setChoice(!dark)
+    try {
+      localStorage.setItem(KEY, String(!dark))
+    } catch {
+      // The choice still applies for this visit.
+    }
+  }, [dark])
 
   return { dark, toggle }
 }

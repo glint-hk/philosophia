@@ -22,26 +22,6 @@ function persist(value) {
 export function useConstellation() {
   const [constellation, setConstellation] = useState(load)
 
-  const add = useCallback((name) => {
-    setConstellation(prev => {
-      if (prev[name]) return prev
-      const next = { ...prev, [name]: new Date().toISOString() }
-      persist(next)
-      return next
-    })
-  }, [])
-
-  const remove = useCallback((name) => {
-    setConstellation(prev => {
-      const next = { ...prev }
-      delete next[name]
-      persist(next)
-      return next
-    })
-  }, [])
-
-  const has = useCallback((name) => Boolean(constellation[name]), [constellation])
-
   const toggle = useCallback((name) => {
     setConstellation(prev => {
       const next = { ...prev }
@@ -55,5 +35,5 @@ export function useConstellation() {
     })
   }, [])
 
-  return { constellation, add, remove, has, toggle }
+  return { constellation, toggle }
 }

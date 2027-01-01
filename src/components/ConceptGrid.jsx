@@ -1,58 +1,52 @@
-import { useMemo } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ConceptCard } from './ConceptCard'
-import { search } from '../utils/search'
 
-export function ConceptGrid({
-  concepts,
-  fuse,
-  searchQuery,
-  filters,
-  onSelect,
-  onTraverse,
-  constellation,
-  onConstellationToggle,
-}) {
-  const visible = useMemo(() => {
-    let list = concepts
+const STEP = 48
 
-    if (searchQuery) {
-      list = search(fuse, searchQuery) || list
-    }
+export function ConceptGrid({ visible, onClear, onSelect, onTraverse, constellation, onConstellationToggle }) {
+  const [shown, setShown] = useState(STEP)
+  const firstNew = useRef(null)
 
-    if (filters.categories.length) {
-      list = list.filter(c => filters.categories.includes(c.category))
-    }
-    if (filters.eras.length) {
-      list = list.filter(c => filters.eras.includes(c.era))
-    }
-    if (filters.difficulties.length) {
-      list = list.filter(c => filters.difficulties.includes(c.difficulty))
-    }
-
-    return list
-  }, [concepts, fuse, searchQuery, filters])
+  // Keyboard users continue from the first of the cards that were just added
+  useEffect(() => {
+    if (firstNew.current === null) return
+    document.querySelectorAll('.concept-grid .card-open')[firstNew.current]?.focus()
+    firstNew.current = null
+  }, [shown])
 
   if (!visible.length) {
     return (
       <div className="empty-state">
-        <p>No concepts match your filters.</p>
-        <p className="empty-hint">Try broadening your search or clearing some filters.</p>
+        <p>No ideas match.</p>
+        <p className="empty-hint">Try another word, or start again from the whole collection.</p>
+        <button className="hero-secondary" onClick={onClear}>Show all ideas</button>
       </div>
     )
   }
 
+  const left = visible.length - shown
   return (
-    <div className="concept-grid">
-      {visible.map(concept => (
-        <ConceptCard
-          key={concept.name}
-          concept={concept}
-          onSelect={onSelect}
-          onTraverse={onTraverse}
-          inConstellation={Boolean(constellation[concept.name])}
-          onConstellationToggle={onConstellationToggle}
-        />
-      ))}
-    </div>
+    <>
+      <div className="concept-grid">
+        {visible.slice(0, shown).map(concept => (
+          <ConceptCard
+            key={concept.name}
+            concept={concept}
+            onSelect={onSelect}
+            onTraverse={onTraverse}
+            inConstellation={Boolean(constellation[concept.name])}
+            onConstellationToggle={onConstellationToggle}
+          />
+        ))}
+      </div>
+      {left > 0 && (
+        <div className="grid-more">
+          <button className="hero-secondary" onClick={() => { firstNew.current = shown; setShown(shown + STEP) }}>
+            Show {Math.min(STEP, left)} more
+          </button>
+          <p>{shown} of {visible.length}</p>
+        </div>
+      )}
+    </>
   )
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react'
+import { useState, useEffect, useCallback, useDeferredValue, useMemo, useRef, lazy, Suspense } from 'react'
 import { useDarkMode } from './hooks/useDarkMode'
 import { useConstellation } from './hooks/useConstellation'
 import { useConcepts } from './hooks/useConcepts'
@@ -29,13 +29,16 @@ function parseUrl() {
   }
 }
 
-function syncUrl(state) {
+/** Opening an idea or the map adds a step to the browser history, so Back returns; typing a search does not. */
+function syncUrl(state, addStep) {
   const params = new URLSearchParams()
   if (state.mode && state.mode !== 'grid') params.set('mode', state.mode)
   if (state.concept) params.set('concept', state.concept)
   if (state.q) params.set('q', state.q)
-  const qs = params.toString()
-  window.history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname)
+  const url = new URL(window.location.href)
+  url.search = params.toString()
+  url.hash = ''
+  if (url.href !== window.location.href) window.history[addStep ? 'pushState' : 'replaceState'](null, '', url)
 }
 
 const DEFAULT_TITLE = 'Philosophia — Explore Philosophical Concepts'
@@ -59,6 +62,8 @@ export default function App() {
   const [traverseConcept, setTraverseConcept] = useState(null)
   const [constellationOpen, setConstellationOpen] = useState(false)
   const lastFocusedRef = useRef(null)
+  const opening = useRef(false)
+  const shown = useRef(`${initial.mode}:null`) // the view the address bar describes
   const panelOpen = Boolean(selectedConcept || constellationOpen)
 
   // Fixed-body locking also prevents background scrolling in iOS Safari.
@@ -96,22 +101,30 @@ export default function App() {
     if (!concepts.length || !initial.concept) return
     const found = conceptMap[initial.concept]
     if (!found) return
+    opening.current = true
+    shown.current = `${initial.mode}:${found.name}`
     if (initial.mode === 'traverse') setTraverseConcept(found)
     else setSelectedConcept(found)
   }, [concepts, conceptMap, initial])
 
   useEffect(() => {
-    syncUrl({
-      mode,
-      concept: traverseConcept?.name || selectedConcept?.name || null,
-      q: searchQuery,
-    })
-  }, [mode, selectedConcept, traverseConcept, searchQuery])
+    // Keep the address as it was opened until its concept is on screen
+    if (!concepts.length) return
+    if (opening.current) {
+      opening.current = false
+      return
+    }
+    const concept = selectedConcept?.name || traverseConcept?.name || null
+    const now = `${mode}:${concept}`
+    syncUrl({ mode, concept, q: searchQuery }, now !== shown.current)
+    shown.current = now
+  }, [concepts, mode, selectedConcept, traverseConcept, searchQuery])
 
   useEffect(() => {
     function onPopState() {
       const next = parseUrl()
-      const concept = next.concept ? conceptMap[next.concept] : null
+      const concept = (next.concept && conceptMap[next.concept]) || null
+      shown.current = `${next.mode}:${concept?.name || null}`
       setMode(next.mode)
       setSearchQuery(next.q)
       setSelectedConcept(next.mode === 'grid' ? concept : null)
@@ -224,23 +237,21 @@ export default function App() {
     if (concept) setSelectedConcept(concept)
   }
 
-  const filteredCount = useMemo(() => {
-    if (!concepts.length) return 0
-    let list = concepts
-    if (searchQuery && fuse) list = search(fuse, searchQuery) || list
-    if (filters.categories.length) list = list.filter(c => filters.categories.includes(c.category))
-    if (filters.eras.length) list = list.filter(c => filters.eras.includes(c.era))
-    if (filters.difficulties.length) list = list.filter(c => filters.difficulties.includes(c.difficulty))
-    return list.length
-  }, [concepts, fuse, searchQuery, filters])
+  // Typing stays smooth while the results catch up
+  const query = useDeferredValue(searchQuery.trim())
+  const visible = useMemo(() => {
+    const found = query && fuse ? search(fuse, query) : concepts
+    const fits = (chosen, value) => !chosen.length || chosen.includes(value)
+    return found.filter(c => fits(filters.categories, c.category) && fits(filters.eras, c.era) && fits(filters.difficulties, c.difficulty))
+  }, [concepts, fuse, query, filters])
 
   const constellationCount = Object.keys(constellation).length
 
   if (loading) {
     return (
       <div className="loading-screen">
-        <div className="loading-mark" aria-label="Loading concepts" />
-        <p>Loading Philosophia…</p>
+        <div className="loading-mark" aria-hidden="true" />
+        <p role="status">Loading Philosophia…</p>
       </div>
     )
   }
@@ -248,9 +259,9 @@ export default function App() {
   if (error) {
     return (
       <div className="error-screen">
-        <h2>Failed to load concepts</h2>
-        <p>{error}</p>
-        <p className="error-hint">Make sure <code>public/concepts.json</code> exists and is valid JSON.</p>
+        <h1>The atlas did not load</h1>
+        <p role="alert">{error}</p>
+        <button className="hero-primary" onClick={() => window.location.reload()}>Try again</button>
       </div>
     )
   }
@@ -283,6 +294,7 @@ export default function App() {
         )}
         {selectedConcept && (
           <DetailPanel
+            key={selectedConcept.name}
             concept={selectedConcept}
             onClose={handleDetailClose}
             onTraverse={handleTraverseCenter}
@@ -298,6 +310,7 @@ export default function App() {
               concepts={concepts}
               onClose={handleConstellationClose}
               onSelect={handleConstellationSelect}
+              onRemove={constellationToggle}
             />
           </Suspense>
         )}
@@ -322,10 +335,13 @@ export default function App() {
         constellationCount={constellationCount}
       />
 
+      <main>
       {!searchQuery && <Hero
         onExplore={handleSearchFocus}
         onTraverse={() => handleTraverse(conceptMap.Existentialism || concepts[0])}
         onRandom={handleRandomConcept}
+        concepts={concepts}
+        traditions={categories.length}
       />}
 
       {!searchQuery && (
@@ -339,21 +355,21 @@ export default function App() {
         eras={eras}
         filters={filters}
         onFilter={setFilters}
-        resultCount={filteredCount}
+        resultCount={visible.length}
         total={concepts.length}
       />
 
-      <main id="main-content" tabIndex={-1} className={`main-content ${panelOpen ? 'panel-open' : ''}`}>
+      <div id="main-content" tabIndex={-1} className={`main-content ${panelOpen ? 'panel-open' : ''}`}>
         <ConceptGrid
-          concepts={concepts}
-          fuse={fuse}
-          searchQuery={searchQuery}
-          filters={filters}
+          key={JSON.stringify([query, filters])}
+          visible={visible}
+          onClear={() => { setSearchQuery(''); setFilters(EMPTY_FILTERS) }}
           onSelect={handleSelectConcept}
           onTraverse={handleTraverse}
           constellation={constellation}
           onConstellationToggle={constellationToggle}
         />
+      </div>
       </main>
 
       {panelOpen && (
@@ -370,6 +386,7 @@ export default function App() {
 
       {selectedConcept && (
         <DetailPanel
+          key={selectedConcept.name}
           concept={selectedConcept}
           onClose={handleDetailClose}
           onTraverse={handleTraverse}
@@ -386,6 +403,7 @@ export default function App() {
             concepts={concepts}
             onClose={handleConstellationClose}
             onSelect={handleConstellationSelect}
+            onRemove={constellationToggle}
           />
         </Suspense>
       )}
